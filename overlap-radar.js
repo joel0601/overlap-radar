@@ -196,12 +196,14 @@ function addRecommendation(parent, report, preset, now, compact) {
   }
 }
 
-function buildWidget(preset, compact, now = new Date()) {
+function buildWidget(mode, compact, now = new Date()) {
+  const preset = Radar.readPreset(mode);
   const report = Radar.report(now, preset);
   const widget = new ListWidget();
   widget.backgroundColor = new Color(palette.background);
   widget.setPadding(compact ? 10 : 12, compact ? 10 : 13, compact ? 9 : 12, compact ? 10 : 13);
-  widget.url = URLScheme.forRunningScript();
+  const runURL = URLScheme.forRunningScript();
+  widget.url = `${runURL}${runURL.includes("?") ? "&" : "?"}preset=${mode}`;
   const refreshInterval = 5 * 60 * 1000;
   widget.refreshAfterDate = new Date((Math.floor(now.getTime() / refreshInterval) + 1) * refreshInterval);
 
@@ -242,9 +244,9 @@ function selectedPreset() {
   return "apac";
 }
 
-function widgetPreset() {
-  const parameter = typeof args.widgetParameter === "string" ? args.widgetParameter.trim().toLowerCase() : "";
-  return Radar.readPreset(["apac", "global"].includes(parameter) ? parameter : selectedPreset());
+function modeFor(parameter) {
+  const mode = typeof parameter === "string" ? parameter.trim().toLowerCase() : "";
+  return ["apac", "global"].includes(mode) ? mode : selectedPreset();
 }
 
 function copyMeeting(slot, preset, now) {
@@ -262,7 +264,8 @@ function copyMeeting(slot, preset, now) {
 
 async function openInApp() {
   const now = new Date();
-  const active = selectedPreset();
+  const active = modeFor(args.queryParameters?.preset);
+  const defaultMode = selectedPreset();
   const preset = Radar.readPreset(active);
   const report = Radar.report(now, preset);
   const menu = new Alert();
@@ -276,17 +279,17 @@ async function openInApp() {
   ].join("\n\n");
   menu.addAction("预览中号");
   menu.addAction("预览小号");
-  menu.addAction(active === "global" ? "切换默认视图为亚太" : "切换默认视图为含美西");
+  menu.addAction(defaultMode === "global" ? "切换默认视图为亚太" : "切换默认视图为含美西");
   if (report.slot) menu.addAction("复制建议时间");
   menu.addCancelAction("关闭");
 
   const choice = await menu.presentAlert();
-  if (choice === 0) await buildWidget(preset, false, now).presentMedium();
-  if (choice === 1) await buildWidget(preset, true, now).presentSmall();
+  if (choice === 0) await buildWidget(active, false, now).presentMedium();
+  if (choice === 1) await buildWidget(active, true, now).presentSmall();
   if (choice === 2) {
-    const selected = active === "global" ? "apac" : "global";
+    const selected = defaultMode === "global" ? "apac" : "global";
     Keychain.set(preferenceKey, selected);
-    await buildWidget(Radar.readPreset(selected), false, now).presentMedium();
+    await buildWidget(selected, false, now).presentMedium();
   }
   if (choice === 3 && report.slot) {
     copyMeeting(report.slot, preset, now);
@@ -298,7 +301,7 @@ async function openInApp() {
 }
 
 if (config.runsInWidget) {
-  Script.setWidget(buildWidget(widgetPreset(), config.widgetFamily === "small"));
+  Script.setWidget(buildWidget(modeFor(args.widgetParameter), config.widgetFamily === "small"));
 } else {
   await openInApp();
 }
