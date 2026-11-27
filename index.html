@@ -65,7 +65,7 @@
         <div class="preview-head">
           <b>工作时段 · 实时预览</b>
           <div class="modes" aria-label="城市范围">
-            <button type="button" data-preset="apac" aria-pressed="true">亚洲区</button>
+            <button type="button" data-preset="apac" aria-pressed="true">默认六城</button>
             <button type="button" data-preset="global" aria-pressed="false">含美西</button>
           </div>
         </div>
@@ -77,11 +77,11 @@
       <h2>加到 iPhone 主屏幕</h2>
       <ol>
         <li>安装 Scriptable，支持 iOS 17 或更新版本。 <a href="https://apps.apple.com/cn/app/scriptable/id1405459188">App Store 下载</a></li>
-        <li>复制脚本，在 Scriptable 点「＋」粘贴，命名为「现在能喊谁」，运行一次预览。</li>
+        <li>复制脚本，在 Scriptable 点「＋」粘贴，命名为「现在能喊谁」，运行一次预览。已安装的用户可直接替换原脚本。</li>
         <li>在主屏幕添加中号 Scriptable 小组件，长按它进入「编辑小组件」，选择「现在能喊谁」。</li>
       </ol>
     </section>
-    <footer>工作时段默认按各地周一至周五的 09:00–18:00 估算。 <a href="https://github.com/joel0601/overlap-radar">GitHub 源码和说明</a></footer>
+    <footer>工作时间按当地 09:00–18:00 估算。安曼、利雅得按周日至周四，其余城市按周一至周五。 <a href="https://github.com/joel0601/overlap-radar">GitHub 源码和说明</a></footer>
   </main>
   <script src="src/core.js"></script>
   <script>
@@ -128,7 +128,7 @@
       render();
     });
 
-    fetch('overlap-radar.js').then(response => {
+    fetch('overlap-radar.js', { cache: 'no-cache' }).then(response => {
       if (!response.ok) throw new Error('未能加载脚本');
       return response.text();
     }).then(source => {

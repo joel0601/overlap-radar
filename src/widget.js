@@ -25,50 +25,50 @@ function addLabel(parent, value, options = {}) {
 function addCity(parent, city, compact) {
   const line = parent.addStack();
   line.centerAlignContent();
-  addLabel(line, city.open ? "●" : "○", { size: 8, tint: city.open ? palette.open : palette.closed });
-  line.addSpacer(4);
-  addLabel(line, city.name, { size: compact ? 10 : 11 });
+  addLabel(line, city.open ? "●" : "○", { size: compact ? 7 : 8, tint: city.open ? palette.open : palette.closed });
+  line.addSpacer(3);
+  addLabel(line, city.name, { size: compact ? 9 : 10 });
   line.addSpacer();
   const clock = addLabel(line, city.clock, {
-    size: compact ? 10 : 11,
+    size: compact ? 9 : 10,
     tint: city.open ? palette.open : palette.muted,
     mono: true,
   });
   clock.rightAlignText();
 
   if (!compact) {
-    line.addSpacer(7);
+    line.addSpacer(5);
     addLabel(line, city.status, { size: 9, tint: palette.muted });
   }
 }
 
 function addRecommendation(parent, report, preset, now, compact) {
   const recommendation = parent.addStack();
-  recommendation.layoutVertically();
+  recommendation.centerAlignContent();
 
   if (!compact) {
     recommendation.backgroundColor = new Color(palette.panel);
     recommendation.cornerRadius = 9;
-    recommendation.setPadding(8, 10, 8, 10);
+    recommendation.setPadding(4, 7, 4, 7);
   }
 
-  addLabel(recommendation, "下一档 · 北京时间", { size: 9, tint: palette.muted });
-  recommendation.addSpacer(compact ? 1 : 5);
+  addLabel(recommendation, compact ? "北京" : "下一档 · 北京时间", { size: 9, tint: palette.muted });
+  recommendation.addSpacer(compact ? 3 : 6);
 
   if (!report.slot) {
-    addLabel(recommendation, "7 天内无重叠", { size: compact ? 11 : 14, emphasis: true });
+    addLabel(recommendation, "7 天内无重叠", { size: compact ? 10 : 12, emphasis: true });
     return;
   }
 
   addLabel(recommendation, Radar.windowText(report.slot, preset, now), {
-    size: compact ? 11 : 15,
+    size: compact ? 10 : 13,
     tint: palette.open,
     emphasis: true,
   });
   if (!compact) {
-    recommendation.addSpacer(5);
-    addLabel(recommendation, report.slot.all ? "全员有重叠" : report.slot.names.join(" · "), {
-      size: 10,
+    recommendation.addSpacer();
+    addLabel(recommendation, report.slot.all ? "全员有重叠" : `${report.slot.names.length} / ${report.cities.length} 城`, {
+      size: 9,
       tint: palette.muted,
     });
   }
@@ -79,7 +79,7 @@ function buildWidget(mode, compact, now = new Date()) {
   const report = Radar.report(now, preset);
   const widget = new ListWidget();
   widget.backgroundColor = new Color(palette.background);
-  widget.setPadding(compact ? 10 : 12, compact ? 10 : 13, compact ? 9 : 12, compact ? 10 : 13);
+  widget.setPadding(compact ? 7 : 8, compact ? 9 : 11, compact ? 7 : 8, compact ? 9 : 11);
   const runURL = URLScheme.forRunningScript();
   widget.url = `${runURL}${runURL.includes("?") ? "&" : "?"}preset=${mode}`;
   const refreshInterval = 5 * 60 * 1000;
@@ -87,26 +87,32 @@ function buildWidget(mode, compact, now = new Date()) {
 
   const title = widget.addStack();
   title.centerAlignContent();
-  addLabel(title, "现在能喊谁？", { size: compact ? 13 : 17, emphasis: true });
+  addLabel(title, "现在能喊谁？", { size: compact ? 12 : 15, emphasis: true });
   if (!compact) {
     title.addSpacer();
     addLabel(title, report.label, { size: 10, tint: palette.muted });
   }
-  widget.addSpacer(compact ? 3 : 8);
+  widget.addSpacer(compact ? 2 : 4);
 
   if (compact) {
     for (const city of report.cities) addCity(widget, city, true);
-    widget.addSpacer(3);
-    addRecommendation(widget, report, preset, now, true);
   } else {
-    const body = widget.addStack();
-    const clocks = body.addStack();
-    clocks.layoutVertically();
-    clocks.spacing = 3;
-    for (const city of report.cities) addCity(clocks, city, false);
-    body.addSpacer(12);
-    addRecommendation(body, report, preset, now, false);
+    const cityGrid = widget.addStack();
+    const columnLength = Math.ceil(report.cities.length / 2);
+    const firstColumn = cityGrid.addStack();
+    firstColumn.layoutVertically();
+    firstColumn.size = new Size(125, 0);
+    firstColumn.spacing = 1;
+    for (const city of report.cities.slice(0, columnLength)) addCity(firstColumn, city, false);
+
+    cityGrid.addSpacer(9);
+    const secondColumn = cityGrid.addStack();
+    secondColumn.layoutVertically();
+    secondColumn.spacing = 1;
+    for (const city of report.cities.slice(columnLength)) addCity(secondColumn, city, false);
   }
+  widget.addSpacer(compact ? 2 : 4);
+  addRecommendation(widget, report, preset, now, compact);
   widget.addSpacer();
   const details = compact && report.slot && !report.slot.all ? ` · ${report.slot.names.length} 地` : "";
   addLabel(widget, `${report.updated} 更新${details}`, { size: 8, tint: palette.muted });
@@ -153,11 +159,11 @@ async function openInApp() {
     report.slot
       ? `${Radar.windowText(report.slot, preset, now)}（北京时间）\n${report.slot.names.join("、")}`
       : "未来 7 天暂未找到可重叠的 30 分钟。",
-    "按各地周一至周五 09:00–18:00 估算。",
+    "按各地常见工作日 09:00–18:00 估算。",
   ].join("\n\n");
   menu.addAction("预览中号");
   menu.addAction("预览小号");
-  menu.addAction(defaultMode === "global" ? "切换默认视图为亚太" : "切换默认视图为含美西");
+  menu.addAction(defaultMode === "global" ? "切换默认视图为六城" : "切换默认视图为含美西");
   if (report.slot) menu.addAction("复制建议时间");
   menu.addCancelAction("关闭");
 

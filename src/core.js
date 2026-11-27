@@ -3,8 +3,12 @@ const Radar = (() => {
     { name: '北京', zone: 'Asia/Shanghai', start: '09:00', end: '18:00' },
     { name: '曼谷', zone: 'Asia/Bangkok', start: '09:00', end: '18:00' },
     { name: '台北', zone: 'Asia/Taipei', start: '09:00', end: '18:00' },
+    { name: '伊斯坦布尔', zone: 'Europe/Istanbul', start: '09:00', end: '18:00' },
+    { name: '安曼', zone: 'Asia/Amman', start: '09:00', end: '18:00', weekend: ['Fri', 'Sat'] },
+    { name: '利雅得', zone: 'Asia/Riyadh', start: '09:00', end: '18:00', weekend: ['Fri', 'Sat'] },
   ];
   const westCoast = { name: '洛杉矶', zone: 'America/Los_Angeles', start: '09:00', end: '18:00' };
+  const defaultWeekend = ['Sat', 'Sun'];
   const weekdayLabels = { Mon: '周一', Tue: '周二', Wed: '周三', Thu: '周四', Fri: '周五', Sat: '周六', Sun: '周日' };
   const formatters = new Map();
   const minute = 60 * 1000;
@@ -16,7 +20,10 @@ const Radar = (() => {
     const key = String(parameter ?? '').trim().toLowerCase();
     const global = ['global', '全球', '含美西'].includes(key);
     const cities = global ? [...baseCities, westCoast] : baseCities;
-    return { label: global ? '含美西' : '亚洲区', cities: cities.map(city => ({ ...city })) };
+    return {
+      label: global ? '含美西' : '默认六城',
+      cities: cities.map(city => ({ ...city, weekend: [...(city.weekend ?? defaultWeekend)] })),
+    };
   }
 
   function minuteOfDay(clock) {
@@ -50,7 +57,7 @@ const Radar = (() => {
   }
 
   function workStatus(local, city) {
-    if (local.weekday === 'Sat' || local.weekday === 'Sun') return '周末';
+    if ((city.weekend ?? defaultWeekend).includes(local.weekday)) return '周末';
     if (local.minutes < city.startMinute) return '未上班';
     if (local.minutes >= city.endMinute) return '已下班';
     return '工作中';
