@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="现在能喊谁？一个给跨时区团队的 iPhone 主屏幕小组件。">
+  <meta name="theme-color" content="#e6ebe3">
+  <title>现在能喊谁？</title>
+  <style>
+    :root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#172c22;background:#e6ebe3}
+    *{box-sizing:border-box}
+    body{margin:0}
+    main{width:min(100% - 40px,920px);margin:0 auto;padding:clamp(34px,8vw,95px) 0 52px}
+    .hero{display:grid;grid-template-columns:1fr minmax(290px,390px);gap:clamp(28px,6vw,72px);align-items:center}
+    h1{font-size:clamp(38px,6vw,64px);letter-spacing:-.075em;line-height:1.12;margin:0 0 18px}
+    p{line-height:1.65}
+    .intro{font-size:17px;color:#43574a;margin:0 0 24px;max-width:26em}
+    button,.file-link{font:inherit;font-weight:650}
+    button{cursor:pointer}
+    button:focus-visible,a:focus-visible{outline:2px solid #288d5d;outline-offset:4px}
+    .actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+    .copy{border:0;border-radius:10px;padding:12px 18px;background:#193a29;color:#fff}
+    a{color:#23543a;text-underline-offset:3px}
+    .file-link{font-size:14px}
+    .preview{background:#10251b;color:#edfaee;border:1px solid #2f503e;border-radius:27px;padding:20px 22px;box-shadow:0 16px 35px #273c2d32}
+    .preview-head,.market,.modes{display:flex;align-items:center}
+    .preview-head{justify-content:space-between;gap:9px}
+    .preview-head b{font-size:15px}
+    .modes{gap:3px}
+    .modes button{border:0;background:transparent;color:#b7c9bd;border-radius:20px;padding:6px 8px;font-size:11px}
+    .modes button[aria-pressed=true]{background:#294937;color:#beffd4}
+    .markets{margin:15px 0 12px;padding:0;list-style:none}
+    .market{gap:7px;min-height:23px;font-size:13px;font-variant-numeric:tabular-nums}
+    .market span:first-child{color:#a3b2a8;font-size:12px}
+    .market.is-open span:first-child{color:#79eaa4}
+    .market time{margin-left:auto;color:#ecf8ee}
+    .market small{min-width:4em;text-align:right;color:#b7c9bd}
+    .window{border-top:1px solid #345142;padding-top:9px;font-size:13px;line-height:1.5;color:#a5f0be}
+    .window small{display:block;color:#bccdc1;margin-top:2px}
+    .install{border-top:1px solid #b7c7b9;margin-top:37px;padding-top:16px}
+    h2{font-size:20px;margin:9px 0 12px}
+    ol{margin:0;padding-left:1.5em;line-height:1.75;color:#384f41}
+    li+li{margin-top:4px}
+    footer{color:#4b6252;font-size:13px;margin-top:18px;line-height:1.6}
+    #copy-status:not(:empty){font-size:13px;margin:8px 0 0;color:#23543a}
+    #copy-status:empty{display:none}
+    #script{width:100%;margin-top:10px}
+    @media(max-width:680px){.hero{grid-template-columns:1fr}.preview{max-width:430px}.install{margin-top:28px}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="hero">
+      <div>
+        <h1>现在能喊谁？</h1>
+        <p class="intro">抬手看谁在工作时段。约电话时，挑一段大家都方便的 30 分钟。</p>
+        <div class="actions">
+          <button type="button" class="copy" id="copy" hidden>复制小组件脚本</button>
+          <a class="file-link" href="https://raw.githubusercontent.com/joel0601/overlap-radar/main/overlap-radar.js">打开脚本</a>
+        </div>
+        <p id="copy-status" role="status"></p>
+        <textarea id="script" rows="3" aria-label="小组件脚本" readonly hidden></textarea>
+      </div>
+      <section class="preview" aria-label="小组件实时预览">
+        <div class="preview-head">
+          <b>工作时段 · 实时预览</b>
+          <div class="modes" aria-label="城市范围">
+            <button type="button" data-preset="apac" aria-pressed="true">亚洲区</button>
+            <button type="button" data-preset="global" aria-pressed="false">含美西</button>
+          </div>
+        </div>
+        <ul class="markets" id="markets"><li>正在读取各城市时间</li></ul>
+        <div class="window" id="window"></div>
+      </section>
+    </div>
+    <section class="install">
+      <h2>加到 iPhone 主屏幕</h2>
+      <ol>
+        <li>安装 Scriptable，支持 iOS 17 或更新版本。 <a href="https://apps.apple.com/cn/app/scriptable/id1405459188">App Store 下载</a></li>
+        <li>复制脚本，在 Scriptable 点「＋」粘贴，命名为「现在能喊谁」，运行一次预览。</li>
+        <li>在主屏幕添加中号 Scriptable 小组件，长按它进入「编辑小组件」，选择「现在能喊谁」。</li>
+      </ol>
+    </section>
+    <footer>工作时段默认按各地周一至周五的 09:00–18:00 估算。 <a href="https://github.com/joel0601/overlap-radar">GitHub 源码和说明</a></footer>
+  </main>
+  <script src="src/core.js"></script>
+  <script>
+    const copy = document.getElementById('copy');
+    const copyStatus = document.getElementById('copy-status');
+    const sourceBox = document.getElementById('script');
+    const modes = [...document.querySelectorAll('[data-preset]')];
+    let preset = 'apac';
+
+    function render() {
+      const now = new Date();
+      const selected = Radar.readPreset(preset);
+      const report = Radar.report(now, selected);
+      const rows = report.cities.map(city => {
+        const row = document.createElement('li');
+        row.className = city.open ? 'market is-open' : 'market';
+        const dot = document.createElement('span');
+        dot.textContent = '●';
+        dot.setAttribute('aria-hidden', 'true');
+        const name = document.createElement('span');
+        name.textContent = city.name;
+        const clock = document.createElement('time');
+        clock.textContent = city.clock;
+        const status = document.createElement('small');
+        status.textContent = city.status;
+        row.append(dot, name, clock, status);
+        return row;
+      });
+      document.getElementById('markets').replaceChildren(...rows);
+      const slot = document.getElementById('window');
+      if (!report.slot) {
+        slot.textContent = '未来 7 天没有共同的 30 分钟';
+        return;
+      }
+      slot.textContent = '建议通话 · ' + Radar.windowText(report.slot, selected, now);
+      const members = document.createElement('small');
+      members.textContent = '北京时间 · ' + report.slot.names.join('、');
+      slot.append(members);
+    }
+
+    for (const button of modes) button.addEventListener('click', () => {
+      preset = button.dataset.preset;
+      for (const mode of modes) mode.setAttribute('aria-pressed', String(mode === button));
+      render();
+    });
+
+    fetch('overlap-radar.js').then(response => {
+      if (!response.ok) throw new Error('未能加载脚本');
+      return response.text();
+    }).then(source => {
+      sourceBox.value = source;
+      copy.hidden = false;
+      copy.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(source);
+          copyStatus.textContent = '脚本已复制，去 Scriptable 粘贴即可。';
+        } catch {
+          sourceBox.hidden = false;
+          sourceBox.focus();
+          sourceBox.select();
+          copyStatus.textContent = '长按选中的脚本并复制。';
+        }
+      });
+    }).catch(() => {
+      copyStatus.textContent = '可点「打开脚本」手动复制。';
+    });
+
+    render();
+    setInterval(render, 60000);
+  </script>
+</body>
+</html>
